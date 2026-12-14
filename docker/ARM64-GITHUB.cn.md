@@ -1,21 +1,20 @@
-# 使用 GitHub Actions 构建 ARM64 镜像
+# 使用 GitHub Actions 构建 AMD64 和 ARM64 多架构镜像
 
 ## 发布方式
 
-工作流：`.github/workflows/docker-arm64.yml`（Actions 页面显示为 **Docker ARM64**）。
+工作流：`.github/workflows/docker-multiarch.yml`（Actions 页面显示为 **Docker AMD64 + ARM64**）。
 
-- 使用 GitHub 原生 `ubuntu-24.04-arm` runner 和 Java 21。
+- 使用 GitHub 原生 `ubuntu-24.04` 和 `ubuntu-24.04-arm` runner 和 Java 21。
 - 自动编译源码，在本次任务中制作基础运行环境和应用镜像，不依赖上游基础镜像的 ARM 支持。
 - 验证镜像架构、Java、LibreOffice，并启动应用检查首页；成功后才推送镜像。
-- 发布到 `ghcr.io/<仓库所有者>/<仓库名小写>:arm64`。
-- 同时发布 `<完整提交SHA>-arm64` 标签，方便固定版本。
-- 推送 `v5.0.3` 这样的 Git 标签时，还会发布 `5.0.3-arm64`。
+- 两个架构验证通过后合并发布，Docker 拉取时自动选择对应架构。
+- 普通构建使用根目录 pom.xml 的版本号，推送 v5.0.3 这样的 Git 标签时使用去掉 v 的版本号。同一版本重复构建会更新该标签。
 
 ## 首次使用
 
 1. 将本地修改提交并推送到自己的 GitHub 仓库 `master` 或 `main` 分支。
 2. 打开仓库的 **Actions** 页面；如果 fork 的 Actions 尚未启用，先启用。
-3. 选择 **Docker ARM64 → Run workflow → Run workflow**。推送到 `master` / `main` 或推送 `v*` 标签也会自动触发。
+3. 选择 **Docker AMD64 + ARM64 → Run workflow → Run workflow**。推送到 `master` / `main` 或推送 `v*` 标签也会自动触发。
 4. 等待所有步骤成功，在任务 Summary 中复制镜像拉取命令。
 
 认证使用自动生成的 `GITHUB_TOKEN`，不需要填写 Docker Hub 账号或手动创建 PAT。
@@ -26,15 +25,15 @@ GHCR 首次创建的包通常是私有的。如需匿名拉取，在 GitHub 个�
 ## 当前仓库示例
 
 ```bash
-docker pull ghcr.io/jianmj/kkfileview:arm64
+docker pull ghcr.io/jianmj/kkfileview:5.0.3
 docker run -d --name kkfileview --restart unless-stopped \
   -p 8012:8012 -e KK_CACHE_TYPE=jdk \
-  ghcr.io/jianmj/kkfileview:arm64
+  ghcr.io/jianmj/kkfileview:5.0.3
 ```
 
-访问 `http://<服务器IP>:8012/`。目标服务器应为 Linux ARM64（例如鲲鹏），不是 ARMv7。
+访问 `http://<服务器IP>:8012/`。目标服务器应为 Linux AMD64 或 ARM64（例如鲲鹏）。
 包若保持私有，需要先使用具有读取 Packages 权限的凭据执行 `docker login ghcr.io`。
-生产环境建议使用 `<提交SHA>-arm64` 标签固定镜像。
+生产环境建议使用 `<完整提交SHA>` 标签固定镜像。
 
 ## ARM64 依赖与功能边界
 
